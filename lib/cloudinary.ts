@@ -34,6 +34,7 @@ export async function getPortfolioVideos(): Promise<PortfolioVideo[]> {
     const result = await cloudinary.search
       .expression('resource_type:video AND tags:portfolio_video')
       .sort_by('created_at', 'desc')
+      .with_field('context')
       .max_results(100)
       .execute();
     return (result.resources as CloudinaryVideoResource[] ?? []).map((resource) => {
