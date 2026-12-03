@@ -21,6 +21,13 @@ export type PortfolioVideo = {
 
 const categories: VideoCategory[] = ['Commercial Spec Ads', 'Comedy & Skits', 'Educational Explainers'];
 
+type CloudinaryVideoResource = {
+  public_id: string;
+  created_at: string;
+  duration?: number;
+  context?: { custom?: Record<string, string | undefined> };
+};
+
 export async function getPortfolioVideos(): Promise<PortfolioVideo[]> {
   if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_SECRET) return [];
   try {
@@ -29,9 +36,9 @@ export async function getPortfolioVideos(): Promise<PortfolioVideo[]> {
       .sort_by('created_at', 'desc')
       .max_results(100)
       .execute();
-    return (result.resources ?? []).map((resource: Record<string, any>) => {
+    return (result.resources as CloudinaryVideoResource[] ?? []).map((resource) => {
       const context = resource.context?.custom ?? {};
-      const category = categories.includes(context.category) ? context.category : 'Commercial Spec Ads';
+      const category = categories.find((item) => item === context.category) ?? 'Commercial Spec Ads';
       return {
         publicId: resource.public_id,
         title: context.title || resource.public_id.split('/').pop() || 'Untitled project',

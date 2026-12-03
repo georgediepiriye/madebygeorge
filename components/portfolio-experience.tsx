@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import {
   ArrowDown,
   ArrowRight,
@@ -212,9 +213,12 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
                 onClick={() => setSelected(video)}
               >
                 <div className="video-image">
-                  <img
+                  <Image
                     src={posterUrl(video.publicId)}
                     alt={`${video.title} video poster`}
+                    width={900}
+                    height={1600}
+                    unoptimized
                   />
                   <div className="video-wash" />
                   <span className="card-index">
