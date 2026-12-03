@@ -32,8 +32,14 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (!(asset.tags ?? []).includes('portfolio_video')) return NextResponse.json({ error: 'This video is not in the portfolio.' }, { status: 404 });
     const escapedTitle = title.replace(/[\\|=]/g, '\\$&');
     await cloudinary.uploader.add_context(`title=${escapedTitle}`, [publicId], { resource_type: 'video' });
+    const updatedAsset = await cloudinary.api.resource(publicId, { resource_type: 'video' });
+    const savedTitle = updatedAsset.context?.custom?.title;
+    if (savedTitle !== title) {
+      console.error('Cloudinary title verification failed', { publicId, expected: title, saved: savedTitle });
+      return NextResponse.json({ error: 'Cloudinary did not save the new title. Please try again.' }, { status: 502 });
+    }
     revalidatePath('/', 'page');
-    return NextResponse.json({ ok: true, title });
+    return NextResponse.json({ ok: true, title: savedTitle });
   } catch (error) {
     console.error('Could not update video title in Cloudinary', error);
     return NextResponse.json({ error: 'Could not update the title in Cloudinary.' }, { status: 502 });

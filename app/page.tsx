@@ -1,7 +1,7 @@
 import { getPortfolioVideos } from '@/lib/cloudinary';
 import { PortfolioExperience } from '@/components/portfolio-experience';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const videos = await getPortfolioVideos();
