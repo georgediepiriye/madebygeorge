@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
-import { v2 as cloudinary } from 'cloudinary';
+import { cloudinary } from '@/lib/cloudinary';
 
 export const runtime = 'nodejs';
 

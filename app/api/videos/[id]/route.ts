@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
-import { v2 as cloudinary } from 'cloudinary';
+import { cloudinary } from '@/lib/cloudinary';
 import { revalidatePath } from 'next/cache';
 
 export const runtime = 'nodejs';
@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (!(asset.tags ?? []).includes('portfolio_video')) return NextResponse.json({ error: 'This video is not in the portfolio.' }, { status: 404 });
     const escapedTitle = title.replace(/[\\|=]/g, '\\$&');
     await cloudinary.uploader.add_context(`title=${escapedTitle}`, [publicId], { resource_type: 'video' });
-    revalidatePath('/');
+    revalidatePath('/', 'page');
     return NextResponse.json({ ok: true, title });
   } catch (error) {
     console.error('Could not update video title in Cloudinary', error);
