@@ -59,7 +59,9 @@ export function AdminDashboard({ initialVideos, authenticated: initialAuthentica
       const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${signature.cloudName}/video/upload`, { method: 'POST', body: data });
       const uploadResult = await uploadResponse.json();
       if (!uploadResponse.ok) throw new Error(uploadResult.error?.message || 'Cloudinary upload failed.');
-      await fetch('/api/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'revalidate' }) }).catch(() => null);
+      const metadataResponse = await fetch('/api/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save-metadata', publicId: uploadResult.public_id, ...form }) });
+      const metadataResult = await metadataResponse.json();
+      if (!metadataResponse.ok) throw new Error(metadataResult.error || 'Video uploaded, but its title could not be saved.');
       await loadVideos();
       setFile(null); setForm(emptyForm); setMessage('Video uploaded. Your portfolio is updated.');
       const input = document.getElementById('video-file') as HTMLInputElement | null; if (input) input.value = '';
