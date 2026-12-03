@@ -8,7 +8,8 @@ export async function POST(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await request.json().catch(() => null);
   const { title, category, description, aspectRatio } = body ?? {};
-  if (![title, category, description].every((value) => typeof value === 'string' && value.trim()) || !['9:16', '16:9'].includes(aspectRatio)) {
+  const categories = ['Commercial Spec Ads', 'Comedy & Skits', 'Educational Explainers', 'Stickman Animation'];
+  if (typeof title !== 'string' || !title.trim() || typeof description !== 'string' || !description.trim() || !categories.includes(category) || !['9:16', '16:9'].includes(aspectRatio)) {
     return NextResponse.json({ error: 'Complete all project details before uploading.' }, { status: 400 });
   }
   const timestamp = Math.floor(Date.now() / 1000);

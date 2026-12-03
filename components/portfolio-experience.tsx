@@ -16,13 +16,13 @@ import {
   X,
 } from "lucide-react";
 import type { PortfolioVideo } from "@/lib/cloudinary";
-import { posterUrl, videoUrl } from "@/lib/media";
 
 const filters = [
   "All",
   "Commercial Spec Ads",
   "Comedy & Skits",
   "Educational Explainers",
+  "Stickman Animation",
 ] as const;
 const services = [
   {
@@ -214,7 +214,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
               >
                 <div className="video-image">
                   <Image
-                    src={posterUrl(video.publicId)}
+                    src={video.posterUrl}
                     alt={`${video.title} video poster`}
                     width={900}
                     height={1600}
@@ -395,11 +395,11 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
           >
             <div className="player">
               <video
-                src={videoUrl(selected.publicId)}
+                src={selected.videoUrl}
                 controls
                 autoPlay
                 playsInline
-                poster={posterUrl(selected.publicId)}
+                poster={selected.posterUrl}
               />
               <span className="player-sound">
                 <Volume2 size={14} />

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
 import { cloudinary, getPortfolioVideos } from '@/lib/cloudinary';
+import { connectMongoDB } from '@/lib/mongodb';
+import Video from '@/models/Video';
 import { revalidatePath } from 'next/cache';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +22,7 @@ export async function POST(request: NextRequest) {
 
   if (body?.action !== 'save-metadata') return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   const { publicId, title, category, description, aspectRatio } = body;
-  const categories = ['Commercial Spec Ads', 'Comedy & Skits', 'Educational Explainers'];
+  const categories = ['Commercial Spec Ads', 'Comedy & Skits', 'Educational Explainers', 'Stickman Animation'];
   if (typeof publicId !== 'string' || !publicId || publicId.length > 500 || typeof title !== 'string' || !title.trim() || title.trim().length > 120 || !categories.includes(category) || typeof description !== 'string' || !description.trim() || description.trim().length > 240 || !['9:16', '16:9'].includes(aspectRatio)) {
     return NextResponse.json({ error: 'The video metadata is incomplete or invalid.' }, { status: 400 });
   }
@@ -28,18 +30,17 @@ export async function POST(request: NextRequest) {
   try {
     const asset = await cloudinary.api.resource(publicId, { resource_type: 'video' });
     if (!(asset.tags ?? []).includes('portfolio_video')) return NextResponse.json({ error: 'This video is not in the portfolio.' }, { status: 404 });
-    const escapeValue = (value: string) => value.replace(/[\\|=]/g, '\\$&');
-    const context = [
-      `title=${escapeValue(title.trim())}`,
-      `category=${escapeValue(category)}`,
-      `description=${escapeValue(description.trim())}`,
-      `aspect_ratio=${aspectRatio}`,
-    ].join('|');
-    await cloudinary.uploader.add_context(context, [publicId], { resource_type: 'video' });
-    const updatedAsset = await cloudinary.api.resource(publicId, { resource_type: 'video' });
-    if (updatedAsset.context?.custom?.title !== title.trim()) {
-      return NextResponse.json({ error: 'Cloudinary did not save the video title. Please try again.' }, { status: 502 });
-    }
+    await connectMongoDB();
+    const videoUrl = cloudinary.url(publicId, { resource_type: 'video', secure: true, transformation: [{ quality: 'auto', fetch_format: 'auto' }] });
+    const posterUrl = cloudinary.url(publicId, { resource_type: 'video', secure: true, format: 'jpg', transformation: [{ start_offset: 'auto', width: 900, crop: 'limit', quality: 'auto' }] });
+    await Video.findOneAndUpdate({ publicId }, {
+      $set: {
+        title: title.trim(), category, description: description.trim(), aspectRatio,
+        duration: Number(asset.duration ?? 0), videoUrl, posterUrl,
+        cloudinaryCreatedAt: asset.created_at ? new Date(asset.created_at) : new Date(),
+      },
+      $setOnInsert: { publicId },
+    }, { upsert: true, new: true, runValidators: true });
     revalidatePath('/', 'page');
     return NextResponse.json({ ok: true });
   } catch (error) {
