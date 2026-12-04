@@ -3,7 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Check, CloudUpload, Film, LoaderCircle, LockKeyhole, LogOut, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, CloudUpload, Film, LoaderCircle, LockKeyhole, LogOut, Pencil, Save, Star, Trash2, Upload, X } from 'lucide-react';
 import type { PortfolioVideo, VideoCategory } from '@/lib/cloudinary';
 
 const categoryOptions: VideoCategory[] = ['Commercial Spec Ads', 'Comedy & Skits', 'Educational Explainers', 'Stickman Animation'];
@@ -19,7 +19,7 @@ export function AdminDashboard({ initialVideos, authenticated: initialAuthentica
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingTitle, setEditingTitle] = useState('');
+  const [editingDraft, setEditingDraft] = useState({ title: '', description: '' });
 
   async function loadVideos() {
     const response = await fetch('/api/videos', { cache: 'no-store' });
@@ -81,19 +81,35 @@ export function AdminDashboard({ initialVideos, authenticated: initialAuthentica
     finally { setBusy(false); }
   }
 
-  async function saveTitle(video: PortfolioVideo) {
-    const title = editingTitle.trim();
+  async function saveVideoDetails(video: PortfolioVideo) {
+    const title = editingDraft.title.trim();
+    const description = editingDraft.description.trim();
     if (!title || title.length > 120) { setMessage('Title must be between 1 and 120 characters.'); return; }
+    if (!description || description.length > 240) { setMessage('Description must be between 1 and 240 characters.'); return; }
     setBusy(true); setMessage('');
     try {
       const response = await fetch(`/api/videos/${encodeURIComponent(video.publicId)}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not update title.');
-      setVideos((current) => current.map((item) => item.publicId === video.publicId ? { ...item, title: result.title } : item));
-      setEditingId(null); setMessage('Video title updated.');
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not update title.'); }
+      if (!response.ok) throw new Error(result.error || 'Could not update video details.');
+      setVideos((current) => current.map((item) => item.publicId === video.publicId ? { ...item, title: result.title, description: result.description } : item));
+      setEditingId(null); setMessage('Video details updated.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not update video details.'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleFeatured(video: PortfolioVideo) {
+    setBusy(true); setMessage('');
+    try {
+      const response = await fetch(`/api/videos/${encodeURIComponent(video.publicId)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ featured: !video.featured }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update featured status.');
+      setVideos((current) => current.map((item) => item.publicId === video.publicId ? { ...item, featured: result.featured } : item));
+      setMessage(result.featured ? 'Added to the landing page preview.' : 'Removed from the landing page preview.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not update featured status.'); }
     finally { setBusy(false); }
   }
 
@@ -101,5 +117,5 @@ export function AdminDashboard({ initialVideos, authenticated: initialAuthentica
 
   return <main className="admin-page"><header className="admin-header"><Link className="wordmark" href="/">MadeByGeorge<span>.</span></Link><div><span className="admin-status"><i /> STUDIO ADMIN</span><button onClick={logout} className="logout-button"><LogOut size={14} /> Sign out</button></div></header><div className="admin-main"><div className="admin-title-row"><div><div className="eyebrow">STUDIO CONTROL ROOM</div><h1>Manage your work<span>.</span></h1><p>Upload new stories and keep your portfolio current.</p></div><button type="button" className="view-site" onClick={() => window.location.assign('/')}>View live site ↗</button></div>
     <section className="admin-panel upload-panel"><div className="panel-heading"><div><span className="panel-kicker">01 / ADD TO PORTFOLIO</span><h2>Upload a new video</h2></div><CloudUpload size={19} /></div><form onSubmit={upload}><div className="admin-form-grid"><label className="field full">VIDEO TITLE<input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. A Better Kind of Energy" maxLength={120} /></label><label className="field">CATEGORY<select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as VideoCategory })}>{categoryOptions.map((category) => <option key={category}>{category}</option>)}</select></label><label className="field">ASPECT RATIO<select value={form.aspectRatio} onChange={(event) => setForm({ ...form, aspectRatio: event.target.value as '9:16' | '16:9' })}><option value="9:16">9:16 · Vertical</option><option value="16:9">16:9 · Horizontal</option></select></label><label className="field full">ONE-SENTENCE BREAKDOWN<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="What makes this story worth watching?" maxLength={240} rows={2} /></label></div><label htmlFor="video-file" className={`file-drop ${file ? 'has-file' : ''}`}><input id="video-file" type="file" accept="video/*" onChange={chooseFile} /><span className="upload-icon">{file ? <Check size={20} /> : <Upload size={20} />}</span><strong>{file ? file.name : 'Drop a video here, or browse files'}</strong><span>{file ? `${(file.size / (1024 * 1024)).toFixed(1)} MB · Ready to upload` : 'MP4, MOV or WebM · Uploads directly to Cloudinary'}</span></label><div className="upload-actions"><span className="upload-note"><i /> Metadata and video stored securely in Cloudinary</span><button type="submit" disabled={busy} className="admin-button primary">{busy ? <><LoaderCircle className="spin" size={15} /> Uploading…</> : <>Upload video <ArrowLeft className="arrow-flip" size={15} /></>}</button></div>{message && <div className={`admin-message ${message.includes('failed') || message.includes('Could not') || message.includes('Choose') || message.includes('Add ') ? 'error' : ''}`}>{message}</div>}</form></section>
-    <section className="admin-panel library-panel"><div className="panel-heading"><div><span className="panel-kicker">02 / YOUR LIBRARY</span><h2>Portfolio videos <span className="library-count">{videos.length}</span></h2></div><Film size={19} /></div>{videos.length ? <div className="library-list">{videos.map((video) => <article className="library-item" key={video.publicId}><Image src={video.posterUrl} alt="" width={186} height={116} unoptimized /><div className="library-info"><span className="category-tag">{video.category}</span>{editingId === video.publicId ? <div className="title-editor"><input aria-label="Edit video title" value={editingTitle} maxLength={120} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void saveTitle(video); if (event.key === 'Escape') setEditingId(null); }} autoFocus /><button className="edit-action save" aria-label="Save title" onClick={() => void saveTitle(video)} disabled={busy}><Save size={14} /></button><button className="edit-action" aria-label="Cancel title edit" onClick={() => setEditingId(null)}><X size={14} /></button></div> : <div className="library-title"><h3>{video.title}</h3><button className="edit-action" aria-label={`Edit title for ${video.title}`} onClick={() => { setEditingId(video.publicId); setEditingTitle(video.title); }}><Pencil size={13} /></button></div>}<p>{video.description}</p></div><time>{new Date(video.createdAt).toLocaleDateString('en', { day: '2-digit', month: 'short', year: 'numeric' })}</time><button className="delete-button" aria-label={`Delete ${video.title}`} onClick={() => void remove(video)} disabled={busy}><Trash2 size={15} /></button></article>)}</div> : <div className="library-empty"><Film size={21} /><span>Your portfolio is waiting for its first story.</span></div>}</section><footer className="admin-footer"><Link href="/">← Return to MadeByGeorge.com</Link><span>STUDIO ADMIN · PRIVATE</span></footer></div></main>;
+    <section className="admin-panel library-panel"><div className="panel-heading"><div><span className="panel-kicker">02 / YOUR LIBRARY</span><h2>Portfolio videos <span className="library-count">{videos.length}</span></h2><p className="library-hint">Featured videos appear first in the landing page preview before visitors choose View all.</p></div><Film size={19} /></div>{videos.length ? <div className="library-list">{videos.map((video) => <article className="library-item" key={video.publicId}><Image src={video.posterUrl} alt="" width={186} height={116} unoptimized /><div className="library-info"><div className="library-badges"><span className="category-tag">{video.category}</span><button type="button" className={`feature-toggle ${video.featured ? 'is-featured' : ''}`} onClick={() => void toggleFeatured(video)} disabled={busy} aria-pressed={video.featured} aria-label={`${video.featured ? 'Remove' : 'Feature'} ${video.title} on landing page`}><Star size={12} fill={video.featured ? 'currentColor' : 'none'} />{video.featured ? 'FEATURED' : 'FEATURE'}</button></div>{editingId === video.publicId ? <div className="video-editor"><input aria-label="Edit video title" value={editingDraft.title} maxLength={120} onChange={(event) => setEditingDraft((draft) => ({ ...draft, title: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Escape') setEditingId(null); }} autoFocus /><textarea aria-label="Edit video description" value={editingDraft.description} maxLength={240} rows={2} onChange={(event) => setEditingDraft((draft) => ({ ...draft, description: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Escape') setEditingId(null); }} /><div className="video-editor-actions"><span>{editingDraft.description.length}/240</span><button className="edit-action save" aria-label="Save video details" onClick={() => void saveVideoDetails(video)} disabled={busy}><Save size={14} /></button><button className="edit-action" aria-label="Cancel editing" onClick={() => setEditingId(null)}><X size={14} /></button></div></div> : <div className="library-title"><div><h3>{video.title}</h3><p>{video.description}</p></div><button className="edit-action" aria-label={`Edit title and description for ${video.title}`} onClick={() => { setEditingId(video.publicId); setEditingDraft({ title: video.title, description: video.description }); }}><Pencil size={13} /></button></div>}</div><time>{new Date(video.createdAt).toLocaleDateString('en', { day: '2-digit', month: 'short', year: 'numeric' })}</time><button className="delete-button" aria-label={`Delete ${video.title}`} onClick={() => void remove(video)} disabled={busy}><Trash2 size={15} /></button></article>)}</div> : <div className="library-empty"><Film size={21} /><span>Your portfolio is waiting for its first story.</span></div>}</section><footer className="admin-footer"><Link href="/">← Return to MadeByGeorge.com</Link><span>STUDIO ADMIN · PRIVATE</span></footer></div></main>;
 }

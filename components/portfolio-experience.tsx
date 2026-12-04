@@ -56,6 +56,7 @@ function formatDuration(value: number) {
 
 export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+  const [showAllVideos, setShowAllVideos] = useState(false);
   const [selected, setSelected] = useState<PortfolioVideo | null>(null);
   const [copied, setCopied] = useState(false);
   const shown = useMemo(
@@ -65,6 +66,9 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         : videos.filter((video) => video.category === filter),
     [filter, videos],
   );
+  const featuredVideos = shown.filter((video) => video.featured);
+  const previewVideos = featuredVideos.length ? featuredVideos : shown.slice(0, 3);
+  const visibleVideos = showAllVideos ? shown : previewVideos;
 
   async function copyEmail() {
     await navigator.clipboard.writeText("georgediepiriye4u@gmail.com");
@@ -81,6 +85,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         <nav>
           <a href="#work">Work</a>
           <a href="#services">Services</a>
+          <a href="#about">About</a>
           <a href="#contact">Contact</a>
         </nav>
         <a className="nav-cta" href="#contact">
@@ -120,42 +125,29 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
           </div>
         </div>
         <div className="hero-art">
-          <div className="art-glow" />
-          <div className="art-topline">
-            <span>STORY × SYSTEMS</span>
-            <span>PORT HARCOURT · WORLDWIDE</span>
-          </div>
-          <div className="art-frame">
-            <div className="frame-corner tl" />
-            <div className="frame-corner tr" />
-            <div className="frame-corner bl" />
-            <div className="frame-corner br" />
-            <div className="frame-grid" />
-            <div className="orb orb-one" />
-            <div className="orb orb-two" />
-            <div className="orb orb-three" />
-            <div className="art-center">
-              <span>
-                ATTENTION
-                <br />
-                IS A CRAFT.
-              </span>
-              <i>01—03</i>
+          <div className="portrait-aura" />
+          <div className="portrait-orbit orbit-a" />
+          <div className="portrait-orbit orbit-b" />
+          <div className="portrait-card">
+            <div className="portrait-image-wrap">
+              <Image
+                src="/images/george-portrait.jpg"
+                alt="Portrait of George, creator of MadeByGeorge"
+                fill
+                priority
+                sizes="(max-width: 600px) 82vw, (max-width: 850px) 42vw, 390px"
+                className="portrait-image"
+              />
+              <div className="portrait-image-shade" />
+              <span className="portrait-crosshair crosshair-one" />
+              <span className="portrait-crosshair crosshair-two" />
+              <div className="portrait-index">MBG — 001</div>
+              <div className="portrait-caption"><span>GEORGE</span><span>THE HUMAN BEHIND THE FRAMES</span></div>
             </div>
-            <div className="art-stamp">
-              MG
-              <br />
-              <small>
-                STUDIO
-                <br />
-                2025
-              </small>
-            </div>
+            <div className="portrait-side-label">DIRECTOR · STORYTELLER · AI CREATOR</div>
           </div>
-          <div className="art-caption">
-            <span>DIRECTED WITH INTENT.</span>
-            <span>BUILT TO BE FELT.</span>
-          </div>
+          <div className="portrait-float float-top"><span className="float-dot" /> STORY FIRST</div>
+          <div className="portrait-float float-bottom"><span>01</span> HUMAN TASTE<br />× MACHINE SPEED</div>
         </div>
         <div className="hero-side">
           INDEPENDENT BY DESIGN <span>✳</span> MADE FOR THE FEED <span>✳</span>{" "}
@@ -194,7 +186,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
           {filters.map((item) => (
             <button
               key={item}
-              onClick={() => setFilter(item)}
+              onClick={() => { setFilter(item); setShowAllVideos(false); }}
               className={`filter-pill ${filter === item ? "active" : ""}`}
             >
               {item}
@@ -205,8 +197,9 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
           </span>
         </div>
         {shown.length ? (
+          <>
           <div className="video-grid">
-            {shown.map((video, index) => (
+            {visibleVideos.map((video, index) => (
               <button
                 className={`video-card ${video.aspectRatio === "9:16" ? "portrait" : "landscape"}`}
                 key={video.publicId}
@@ -240,6 +233,16 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
               </button>
             ))}
           </div>
+        {shown.length > previewVideos.length && (
+          <div className="gallery-more-row">
+            <span>{showAllVideos ? `Showing all ${shown.length} projects` : featuredVideos.length ? `Showing ${previewVideos.length} featured of ${shown.length} projects` : `Showing ${previewVideos.length} of ${shown.length} projects`}</span>
+            <button className="gallery-more-button" onClick={() => setShowAllVideos((current) => !current)}>
+              {showAllVideos ? "Show fewer" : `View all ${shown.length} projects`}
+              <ArrowDown className={showAllVideos ? "arrow-up" : ""} size={15} />
+            </button>
+          </div>
+        )}
+          </>
         ) : (
           <div className="empty-work">
             <div className="empty-mark">✳</div>
@@ -297,6 +300,22 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             ))}
           </div>
         </div>
+      </section>
+
+      <section id="about" className="about-section wrap">
+        <div className="about-kicker">
+          <div className="eyebrow">A LITTLE ABOUT ME <span className="eyebrow-line" /></div>
+          <span className="about-number">01 — THE CREATOR</span>
+        </div>
+        <div className="about-content">
+          <h2>I’m George.<br /><em>I make ideas move.</em></h2>
+          <div className="about-copy">
+            <p>I’m an independent AI video creator focused on stories people want to finish—and share. I bring the pieces together from concept and script through voice, visuals, and final edit.</p>
+            <p>That might mean a character with a world of their own, a product with something to say, or a complicated idea made instantly clear. The tools help me move quickly. The story always leads.</p>
+            <a href="#contact" className="about-link">MAKE SOMETHING TOGETHER <ArrowUpRight size={15} /></a>
+          </div>
+        </div>
+        <div className="about-rule"><span>IDEA</span><i /><span>STORY</span><i /><span>FRAME</span><i /><span>FEELING</span></div>
       </section>
 
       <section className="manifesto wrap">

@@ -18,6 +18,7 @@ export type PortfolioVideo = {
   title: string;
   category: VideoCategory;
   description: string;
+  featured: boolean;
   aspectRatio: '9:16' | '16:9';
   duration: number;
   createdAt: string;
@@ -44,6 +45,7 @@ export async function getPortfolioVideos(): Promise<PortfolioVideo[]> {
     title: record.title,
     category: record.category as VideoCategory,
     description: record.description,
+    featured: Boolean(record.featured),
     aspectRatio: record.aspectRatio as '9:16' | '16:9',
     duration: record.duration ?? 0,
     createdAt: record.createdAt.toISOString(),
