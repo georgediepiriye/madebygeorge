@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     await connectMongoDB();
     const videoUrl = cloudinary.url(publicId, { resource_type: 'video', secure: true, transformation: [{ quality: 'auto', fetch_format: 'auto' }] });
     const posterUrl = cloudinary.url(publicId, { resource_type: 'video', secure: true, format: 'jpg', transformation: [{ start_offset: 'auto', width: 900, crop: 'limit', quality: 'auto' }] });
-    await Video.findOneAndUpdate({ publicId }, {
+    const savedVideo = await Video.findOneAndUpdate({ publicId }, {
       $set: {
         title: title.trim(), category, description: description.trim(), aspectRatio,
         duration: Number(asset.duration ?? 0), videoUrl, posterUrl,
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       $setOnInsert: { publicId },
     }, { upsert: true, new: true, runValidators: true });
     revalidatePath('/', 'page');
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, category: savedVideo?.category });
   } catch (error) {
     console.error('Could not save uploaded video metadata in Cloudinary', error);
     return NextResponse.json({ error: 'Could not save video metadata in Cloudinary.' }, { status: 502 });

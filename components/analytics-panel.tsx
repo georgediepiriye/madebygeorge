@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { BarChart3, Eye, LoaderCircle, Play, UsersRound } from 'lucide-react';
 
 type Analytics = {
-  pageViews: number;
+  visitDays: number;
   videoPlays: number;
   uniqueVisitors: number;
   topVideos: { _id: string; title: string; plays: number }[];
@@ -51,8 +51,8 @@ export function AnalyticsPanel() {
       {error ? <p className="analytics-error">{error}</p> : !data ? <div className="analytics-loading"><LoaderCircle className="spin" size={17} /> Loading analytics…</div> : (
         <>
           <div className="analytics-metrics">
-            <article><span><Eye size={14} /> PAGE VIEWS</span><strong>{data.pageViews.toLocaleString()}</strong></article>
             <article><span><UsersRound size={14} /> UNIQUE BROWSERS</span><strong>{data.uniqueVisitors.toLocaleString()}</strong></article>
+            <article><span><Eye size={14} /> DAILY VISITS</span><strong>{data.visitDays.toLocaleString()}</strong></article>
             <article><span><Play size={14} /> VIDEO PLAYS</span><strong>{data.videoPlays.toLocaleString()}</strong></article>
           </div>
           <div className="analytics-lower">
@@ -70,7 +70,7 @@ export function AnalyticsPanel() {
               {data.topVideos.length ? <ol>{data.topVideos.map((video) => <li key={video._id}><span title={video.title}>{video.title}</span><strong>{video.plays}</strong></li>)}</ol> : <p>No video plays recorded yet.</p>}
             </div>
           </div>
-          <p className="analytics-privacy">Visitor counts use an anonymous browser cookie. No names, emails, IP addresses, or precise locations are collected. Events are removed after 180 days.</p>
+          <p className="analytics-privacy">Unique browsers are counted once in the last 30 days. Refreshes from the same browser count at most once per UTC day. Clearing cookies or using another browser/device may count again. No names, emails, IP addresses, or precise locations are collected; events are removed after 180 days.</p>
         </>
       )}
     </section>

@@ -63,9 +63,11 @@ async function importExistingCloudinaryVideos() {
     .execute();
   const resources = result.resources as CloudinaryVideoResource[] ?? [];
   if (!resources.length) return;
-  await Video.bulkWrite(resources.map((resource) => {
+  const operations = resources.flatMap((resource) => {
     const context = resource.context?.custom ?? {};
-    const category = categories.find((item) => item === context.category) ?? 'Commercial Spec Ads';
+    const category = categories.find((item) => item === context.category?.trim());
+    // Avoid silently classifying older assets with missing metadata as ads.
+    if (!category) return [];
     return {
       updateOne: {
         filter: { publicId: resource.public_id },
@@ -83,5 +85,6 @@ async function importExistingCloudinaryVideos() {
         upsert: true,
       },
     };
-  }));
+  });
+  if (operations.length) await Video.bulkWrite(operations);
 }

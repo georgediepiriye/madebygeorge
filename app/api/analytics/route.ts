@@ -39,14 +39,24 @@ export async function POST(request: NextRequest) {
     const existingVisitor = request.cookies.get(visitorCookie)?.value;
     const visitorId = existingVisitor && /^[0-9a-f-]{36}$/i.test(existingVisitor) ? existingVisitor : randomUUID();
     const visitorHash = createHash('sha256').update(visitorId).digest('hex');
-    await AnalyticsEvent.create({
-      type: body.type,
-      visitorHash,
-      ...(video ? { videoPublicId: video.publicId, videoTitle: video.title } : {}),
-    });
+    const shouldSetVisitorCookie = !existingVisitor;
+    if (body.type === 'page_view') {
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      const alreadyCountedToday = await AnalyticsEvent.exists({
+        type: 'page_view', visitorHash, createdAt: { $gte: today },
+      });
+      if (!alreadyCountedToday) await AnalyticsEvent.create({ type: 'page_view', visitorHash });
+    } else {
+      await AnalyticsEvent.create({
+        type: body.type,
+        visitorHash,
+        ...(video ? { videoPublicId: video.publicId, videoTitle: video.title } : {}),
+      });
+    }
 
     const response = new NextResponse(null, { status: 204 });
-    if (!existingVisitor) response.cookies.set(visitorCookie, visitorId, visitorCookieOptions);
+    if (shouldSetVisitorCookie) response.cookies.set(visitorCookie, visitorId, visitorCookieOptions);
     return response;
   } catch (error) {
     console.error('Could not record analytics event', error);
@@ -60,8 +70,7 @@ export async function GET() {
   try {
     await connectMongoDB();
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const [pageViews, videoPlays, uniqueVisitors, topVideos, daily] = await Promise.all([
-      AnalyticsEvent.countDocuments({ type: 'page_view', createdAt: { $gte: since } }),
+    const [videoPlays, uniqueVisitors, topVideos, daily] = await Promise.all([
       AnalyticsEvent.countDocuments({ type: 'video_play', createdAt: { $gte: since } }),
       AnalyticsEvent.distinct('visitorHash', { type: 'page_view', createdAt: { $gte: since } }),
       AnalyticsEvent.aggregate([
@@ -72,12 +81,14 @@ export async function GET() {
       ]),
       AnalyticsEvent.aggregate([
         { $match: { createdAt: { $gte: since } } },
-        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, visits: { $sum: { $cond: [{ $eq: ['$type', 'page_view'] }, 1, 0] } }, plays: { $sum: { $cond: [{ $eq: ['$type', 'video_play'] }, 1, 0] } } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, visitors: { $addToSet: { $cond: [{ $eq: ['$type', 'page_view'] }, '$visitorHash', null] } }, plays: { $sum: { $cond: [{ $eq: ['$type', 'video_play'] }, 1, 0] } } } },
+        { $project: { _id: 1, visits: { $size: { $filter: { input: '$visitors', as: 'visitor', cond: { $ne: ['$$visitor', null] } } } }, plays: 1 } },
         { $sort: { _id: 1 } },
       ]),
     ]);
 
-    return NextResponse.json({ pageViews, videoPlays, uniqueVisitors: uniqueVisitors.length, topVideos, daily });
+    const visitDays = daily.reduce((total: number, day: { visits: number }) => total + day.visits, 0);
+    return NextResponse.json({ visitDays, videoPlays, uniqueVisitors: uniqueVisitors.length, topVideos, daily });
   } catch (error) {
     console.error('Could not load analytics', error);
     return NextResponse.json({ error: 'Analytics is temporarily unavailable.' }, { status: 503 });
