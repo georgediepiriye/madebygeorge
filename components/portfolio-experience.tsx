@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   ArrowDown,
@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { PortfolioVideo } from "@/lib/cloudinary";
+import { trackAnalyticsEvent } from "@/lib/track-analytics";
 
 const filters = [
   "All",
@@ -59,6 +60,13 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
   const [showAllVideos, setShowAllVideos] = useState(false);
   const [selected, setSelected] = useState<PortfolioVideo | null>(null);
   const [copied, setCopied] = useState(false);
+  const trackedPlays = useRef(new Set<string>());
+  const trackedPageView = useRef(false);
+  useEffect(() => {
+    if (trackedPageView.current) return;
+    trackedPageView.current = true;
+    trackAnalyticsEvent('page_view');
+  }, []);
   const shown = useMemo(
     () =>
       filter === "All"
@@ -419,6 +427,11 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
                 autoPlay
                 playsInline
                 poster={selected.posterUrl}
+                onPlay={() => {
+                  if (trackedPlays.current.has(selected.publicId)) return;
+                  trackedPlays.current.add(selected.publicId);
+                  trackAnalyticsEvent('video_play', selected.publicId);
+                }}
               />
               <span className="player-sound">
                 <Volume2 size={14} />

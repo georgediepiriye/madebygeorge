@@ -9,7 +9,12 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json(await getPortfolioVideos());
+  try {
+    return NextResponse.json(await getPortfolioVideos());
+  } catch (error) {
+    console.error('Could not load portfolio videos', error);
+    return NextResponse.json({ error: 'Could not reach the portfolio database. Check the MongoDB connection and Atlas network access.' }, { status: 503 });
+  }
 }
 
 export async function POST(request: NextRequest) {
