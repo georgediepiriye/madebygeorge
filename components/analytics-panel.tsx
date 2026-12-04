@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BarChart3, Eye, LoaderCircle, Play, UsersRound } from 'lucide-react';
+import { BarChart3, Eye, LoaderCircle, Play, Trash2, UsersRound } from 'lucide-react';
 
 type Analytics = {
   visitDays: number;
@@ -23,6 +23,7 @@ function emptyDays() {
 export function AnalyticsPanel() {
   const [data, setData] = useState<Analytics | null>(null);
   const [error, setError] = useState('');
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +40,22 @@ export function AnalyticsPanel() {
     return () => { cancelled = true; };
   }, []);
 
+  async function clearAnalytics() {
+    if (!window.confirm('Clear all stored analytics events? This resets visitor and video play counts and cannot be undone.')) return;
+    setResetting(true);
+    setError('');
+    try {
+      const response = await fetch('/api/analytics', { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not clear analytics.');
+      setData({ visitDays: 0, videoPlays: 0, uniqueVisitors: 0, topVideos: [], daily: [] });
+    } catch (clearError) {
+      setError(clearError instanceof Error ? clearError.message : 'Could not clear analytics.');
+    } finally {
+      setResetting(false);
+    }
+  }
+
   const days = emptyDays().map((day) => data?.daily.find((entry) => entry._id === day._id) ?? day);
   const maxActivity = Math.max(1, ...days.flatMap((day) => [day.visits, day.plays]));
 
@@ -46,7 +63,7 @@ export function AnalyticsPanel() {
     <section className="analytics-panel admin-panel">
       <div className="panel-heading">
         <div><span className="panel-kicker">LIVE / SITE ACTIVITY</span><h2>Analytics <span className="analytics-range">LAST 30 DAYS</span></h2></div>
-        <BarChart3 size={19} />
+        <div className="analytics-header-actions"><BarChart3 size={19} /><button type="button" onClick={() => void clearAnalytics()} disabled={resetting} title="Clear analytics data"><Trash2 size={13} />{resetting ? 'Clearing…' : 'Clear data'}</button></div>
       </div>
       {error ? <p className="analytics-error">{error}</p> : !data ? <div className="analytics-loading"><LoaderCircle className="spin" size={17} /> Loading analytics…</div> : (
         <>
@@ -70,7 +87,7 @@ export function AnalyticsPanel() {
               {data.topVideos.length ? <ol>{data.topVideos.map((video) => <li key={video._id}><span title={video.title}>{video.title}</span><strong>{video.plays}</strong></li>)}</ol> : <p>No video plays recorded yet.</p>}
             </div>
           </div>
-          <p className="analytics-privacy">Unique browsers are counted once in the last 30 days. Refreshes from the same browser count at most once per UTC day. Clearing cookies or using another browser/device may count again. No names, emails, IP addresses, or precise locations are collected; events are removed after 180 days.</p>
+          <p className="analytics-privacy">This counts browser profiles, not physical devices or confirmed people. The same browser is counted once in the last 30 days; daily visits count at most once per UTC day. Clearing cookies, using private browsing, or switching browsers/domains may count again. Your visits are excluded while signed in as admin. No names, emails, IP addresses, or precise locations are collected; events are removed after 180 days.</p>
         </>
       )}
     </section>

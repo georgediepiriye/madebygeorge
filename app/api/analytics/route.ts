@@ -28,6 +28,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid video.' }, { status: 400 });
   }
 
+  // Exclude portfolio-owner testing while the admin session is active.
+  if (await isAdmin()) return new NextResponse(null, { status: 204 });
+
   try {
     await connectMongoDB();
     let video: { publicId: string; title: string } | null = null;
@@ -37,9 +40,11 @@ export async function POST(request: NextRequest) {
     }
 
     const existingVisitor = request.cookies.get(visitorCookie)?.value;
-    const visitorId = existingVisitor && /^[0-9a-f-]{36}$/i.test(existingVisitor) ? existingVisitor : randomUUID();
+    const cookieVisitorId = existingVisitor && /^[0-9a-f-]{36}$/i.test(existingVisitor) ? existingVisitor : undefined;
+    const suppliedVisitorId = typeof body.visitorId === 'string' && /^[0-9a-f-]{36}$/i.test(body.visitorId) ? body.visitorId : undefined;
+    const visitorId = cookieVisitorId ?? suppliedVisitorId ?? randomUUID();
     const visitorHash = createHash('sha256').update(visitorId).digest('hex');
-    const shouldSetVisitorCookie = !existingVisitor;
+    const shouldSetVisitorCookie = !cookieVisitorId;
     if (body.type === 'page_view') {
       const today = new Date();
       today.setUTCHours(0, 0, 0, 0);
@@ -55,12 +60,24 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const response = new NextResponse(null, { status: 204 });
+    const response = NextResponse.json({ ok: true, visitorId });
     if (shouldSetVisitorCookie) response.cookies.set(visitorCookie, visitorId, visitorCookieOptions);
     return response;
   } catch (error) {
     console.error('Could not record analytics event', error);
     return NextResponse.json({ error: 'Analytics is temporarily unavailable.' }, { status: 503 });
+  }
+}
+
+export async function DELETE() {
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    await connectMongoDB();
+    const result = await AnalyticsEvent.deleteMany({});
+    return NextResponse.json({ ok: true, deleted: result.deletedCount });
+  } catch (error) {
+    console.error('Could not clear analytics', error);
+    return NextResponse.json({ error: 'Could not clear analytics right now.' }, { status: 503 });
   }
 }
 
