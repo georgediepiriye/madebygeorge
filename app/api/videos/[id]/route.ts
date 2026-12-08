@@ -45,10 +45,14 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (!(asset.tags ?? []).includes('portfolio_video')) return NextResponse.json({ error: 'This video is not in the portfolio.' }, { status: 404 });
     await connectMongoDB();
     const fields = Object.fromEntries(Object.entries({ title, description, category, aspectRatio, featured }).filter(([, value]) => value !== undefined));
+    if (featured === true) {
+      const maxOrder = await Video.findOne({ featured: true }).sort({ featuredOrder: -1 }).select('featuredOrder').lean();
+      fields.featuredOrder = (maxOrder?.featuredOrder ?? -1) + 1;
+    }
     const updatedVideo = await Video.findOneAndUpdate({ publicId }, { $set: fields }, { new: true, runValidators: true });
     if (!updatedVideo) return NextResponse.json({ error: 'Portfolio video record was not found in MongoDB.' }, { status: 404 });
     revalidatePath('/', 'page');
-    return NextResponse.json({ ok: true, title: updatedVideo.title, description: updatedVideo.description, category: updatedVideo.category, aspectRatio: updatedVideo.aspectRatio, featured: Boolean(updatedVideo.featured) });
+    return NextResponse.json({ ok: true, title: updatedVideo.title, description: updatedVideo.description, category: updatedVideo.category, aspectRatio: updatedVideo.aspectRatio, featured: Boolean(updatedVideo.featured), featuredOrder: updatedVideo.featuredOrder ?? 0 });
   } catch (error) {
     console.error('Could not update video details', error);
     return NextResponse.json({ error: 'Could not update the video details.' }, { status: 502 });

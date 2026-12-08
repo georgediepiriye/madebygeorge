@@ -19,6 +19,7 @@ export type PortfolioVideo = {
   category: VideoCategory;
   description: string;
   featured: boolean;
+  featuredOrder: number;
   aspectRatio: '9:16' | '16:9';
   duration: number;
   createdAt: string;
@@ -39,13 +40,14 @@ type CloudinaryVideoResource = {
 export async function getPortfolioVideos(): Promise<PortfolioVideo[]> {
   await connectMongoDB();
   if (await Video.countDocuments() === 0 && process.env.CLOUDINARY_API_SECRET) await importExistingCloudinaryVideos();
-  const records = await Video.find().sort({ createdAt: -1 }).lean();
+  const records = await Video.find().sort({ featured: -1, featuredOrder: 1, createdAt: -1 }).lean();
   return records.map((record) => ({
     publicId: record.publicId,
     title: record.title,
     category: record.category as VideoCategory,
     description: record.description,
     featured: Boolean(record.featured),
+    featuredOrder: record.featuredOrder ?? 0,
     aspectRatio: record.aspectRatio as '9:16' | '16:9',
     duration: record.duration ?? 0,
     createdAt: record.createdAt.toISOString(),

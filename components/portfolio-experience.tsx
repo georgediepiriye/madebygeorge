@@ -74,7 +74,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         : videos.filter((video) => video.category === filter),
     [filter, videos],
   );
-  const featuredVideos = shown.filter((video) => video.featured);
+  const featuredVideos = shown.filter((video) => video.featured).sort((a, b) => a.featuredOrder - b.featuredOrder);
   const previewVideos = featuredVideos.length ? featuredVideos : shown.slice(0, 3);
   const visibleVideos = showAllVideos ? shown : previewVideos;
 

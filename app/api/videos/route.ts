@@ -25,6 +25,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
+  if (body?.action === 'reorder-featured') {
+    const publicIds = body.publicIds;
+    if (!Array.isArray(publicIds) || publicIds.some((id) => typeof id !== 'string') || new Set(publicIds).size !== publicIds.length) {
+      return NextResponse.json({ error: 'Choose a valid featured video order.' }, { status: 400 });
+    }
+    try {
+      await connectMongoDB();
+      const featured = await Video.find({ featured: true }).select('publicId').lean();
+      if (featured.length !== publicIds.length || featured.some((video) => !publicIds.includes(video.publicId))) {
+        return NextResponse.json({ error: 'Featured videos changed. Reload the library and try again.' }, { status: 409 });
+      }
+      await Video.bulkWrite(publicIds.map((publicId: string, index: number) => ({
+        updateOne: { filter: { publicId, featured: true }, update: { $set: { featuredOrder: index } } },
+      })));
+      revalidatePath('/', 'page');
+      return NextResponse.json({ ok: true });
+    } catch (error) {
+      console.error('Could not reorder featured videos', error);
+      return NextResponse.json({ error: 'Could not save the featured video order.' }, { status: 503 });
+    }
+  }
+
   if (body?.action !== 'save-metadata') return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   const { publicId, title, category, description, aspectRatio } = body;
   const categories = ['Commercial Spec Ads', 'Comedy & Skits', 'Educational Explainers', 'Stickman Animation'];
