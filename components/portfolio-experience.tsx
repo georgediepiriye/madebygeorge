@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Clapperboard,
   Copy,
-  Instagram,
   Linkedin,
   Play,
   Sparkles,
@@ -29,22 +28,107 @@ const services = [
   {
     number: "01",
     icon: Clapperboard,
-    title: "Commercial Spec Ads",
-    copy: "Punchy, product-first films that make a brand feel impossible to scroll past.",
+    title: "UGC-Style Product Ads",
+    copy: "Creator-style product spots for consumer brands — a clear pain point, the product in hand, and a direct call to action, without a camera or crew.",
   },
   {
     number: "02",
     icon: Sparkles,
-    title: "Serialized Short-Form Content",
-    copy: "Distinct characters and repeatable worlds built to earn the next view.",
+    title: "Launch & Spec Commercials",
+    copy: "Punchy, product-first films for launches and drops that make a small-batch brand feel impossible to scroll past.",
   },
   {
     number: "03",
     icon: Play,
-    title: "Explainer Videos",
-    copy: "Clear, visual storytelling that makes a complex idea click in seconds.",
+    title: "Serialized Short-Form",
+    copy: "Distinct characters and repeatable worlds built to earn the next view — and give your brand a series, not just a single post.",
   },
 ];
+
+const processSteps = [
+  {
+    number: "01",
+    title: "Brief",
+    copy: "Tell me about the product, who it's for, and what the video needs to do. We agree the format, scope, and timeline before anything is made.",
+  },
+  {
+    number: "02",
+    title: "Concept & script",
+    copy: "You get the hook and script first, so the idea is approved before production — no surprises in the final cut.",
+  },
+  {
+    number: "03",
+    title: "Production",
+    copy: "Visuals, voice, captions, and edit are built end-to-end, structured like a system so versions and hook variants stay consistent.",
+  },
+  {
+    number: "04",
+    title: "Delivery & revisions",
+    copy: "Final files delivered ready to post, with revisions as agreed at the brief stage. Timeline is confirmed at brief stage, based on scope.",
+  },
+];
+
+const packages = [
+  {
+    name: "Single Ad Test",
+    recommended: false,
+    copy: "One finished ad to test a product, offer, or angle before committing to more.",
+    includes: ["1 UGC-style or spec commercial", "Hook, script, voice, captions & edit", "Ready-to-post vertical file"],
+  },
+  {
+    name: "3-Hook Test Pack",
+    recommended: true,
+    copy: "The same product, three different opening hooks — built for testing what actually stops the scroll.",
+    includes: ["3 ad variants with distinct hooks", "Script, voice, captions & edit for each", "Ready-to-post vertical files"],
+  },
+  {
+    name: "Monthly Content Partner",
+    recommended: false,
+    copy: "A steady flow of short-form ads and series content for brands that post every week.",
+    includes: ["Recurring monthly ad/content batch", "Serialized formats where they fit", "Priority in the production queue"],
+  },
+];
+
+const CONTACT_EMAIL = "georgediepiriye4u@gmail.com";
+
+function mailto(subject: string, body?: string) {
+  const params = new URLSearchParams({ subject });
+  if (body) params.set("body", body);
+  return `mailto:${CONTACT_EMAIL}?${params.toString()}`;
+}
+
+const projectBriefBody = [
+  "Hi George,",
+  "",
+  "Product/brand:",
+  "What you need:",
+  "Deadline:",
+  "Budget range:",
+  "Links:",
+  "",
+].join("\n");
+
+// Strongest commercial pieces lead the featured preview, regardless of the
+// order they happen to have in the admin dashboard.
+const featuredPriority = ["kineta", "noir", "lumen", "chowdeck", "holiday", "apex"];
+
+function priorityRank(video: PortfolioVideo) {
+  const title = video.title.toLowerCase();
+  const index = featuredPriority.findIndex((term) => title.includes(term));
+  return index === -1 ? featuredPriority.length : index;
+}
+
+// Brand work leads in the All view; comedy/stickman work follows.
+const categoryRank: Record<string, number> = {
+  "Commercial Spec Ads": 0,
+  "Educational Explainers": 1,
+  "Comedy & Skits": 2,
+  "Stickman Animation": 3,
+};
+
+function displayLabel(video: PortfolioVideo) {
+  return video.category === "Commercial Spec Ads" ? "Spec Ad" : video.category;
+}
 
 function formatDuration(value: number) {
   if (!value) return "00:00";
@@ -67,19 +151,44 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
     trackedPageView.current = true;
     trackAnalyticsEvent('page_view');
   }, []);
-  const shown = useMemo(
+  // Only offer filters that actually have work behind them.
+  const availableFilters = useMemo(
     () =>
-      filter === "All"
-        ? videos
-        : videos.filter((video) => video.category === filter),
-    [filter, videos],
+      filters.filter(
+        (item) => item === "All" || videos.some((video) => video.category === item),
+      ),
+    [videos],
   );
-  const featuredVideos = shown.filter((video) => video.featured).sort((a, b) => a.featuredOrder - b.featuredOrder);
-  const previewVideos = featuredVideos.length ? featuredVideos : shown.slice(0, 3);
+  const shown = useMemo(() => {
+    const filtered =
+      filter === "All"
+        ? [...videos]
+        : videos.filter((video) => video.category === filter);
+    if (filter === "All") {
+      filtered.sort(
+        (a, b) =>
+          (categoryRank[a.category] ?? 99) - (categoryRank[b.category] ?? 99) ||
+          priorityRank(a) - priorityRank(b) ||
+          a.featuredOrder - b.featuredOrder,
+      );
+    }
+    return filtered;
+  }, [filter, videos]);
+  const featuredVideos = useMemo(() => {
+    const pool = shown.filter(
+      (video) => video.featured || priorityRank(video) < featuredPriority.length,
+    );
+    return pool
+      .sort(
+        (a, b) => priorityRank(a) - priorityRank(b) || a.featuredOrder - b.featuredOrder,
+      )
+      .slice(0, 6);
+  }, [shown]);
+  const previewVideos = featuredVideos.length ? featuredVideos : shown.slice(0, 6);
   const visibleVideos = showAllVideos ? shown : previewVideos;
 
   async function copyEmail() {
-    await navigator.clipboard.writeText("georgediepiriye4u@gmail.com");
+    await navigator.clipboard.writeText(CONTACT_EMAIL);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   }
@@ -93,6 +202,8 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         <nav>
           <a href="#work">Work</a>
           <a href="#services">Services</a>
+          <a href="#process">Process</a>
+          <a href="#packages">Packages</a>
           <a href="#about">About</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -114,9 +225,8 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             MadeByGeorge<span className="amber">.</span>
           </h1>
           <p className="hero-sub">
-            Commercial spec ads, serialized character comedy, and visual
-            explainers—scripted, voiced, and animated end-to-end for modern
-            attention spans.
+            UGC-style ads and commercial spec films for consumer brands —
+            scripted, voiced, and edited end-to-end, without a camera or crew.
           </p>
           <div className="hero-actions">
             <a className="button button-primary" href="#work">
@@ -190,8 +300,13 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             Every second earns its place.
           </p>
         </div>
+        <p className="work-note">
+          Commercial pieces below are spec concepts created to demonstrate
+          format — offers and claims shown are illustrative — unless labelled
+          as client work.
+        </p>
         <div className="filter-row">
-          {filters.map((item) => (
+          {availableFilters.map((item) => (
             <button
               key={item}
               onClick={() => { setFilter(item); setShowAllVideos(false); }}
@@ -225,16 +340,18 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
                   <span className="card-index">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="duration">
-                    {formatDuration(video.duration)}
-                  </span>
+                  {video.duration > 0 && (
+                    <span className="duration">
+                      {formatDuration(video.duration)}
+                    </span>
+                  )}
                   <span className="play-button">
                     <Play size={16} fill="currentColor" />
                   </span>
                   <span className="ratio-tag">{video.aspectRatio}</span>
                 </div>
                 <div className="video-meta">
-                  <span className="category-tag">{video.category}</span>
+                  <span className="category-tag">{displayLabel(video)}</span>
                   <h3>{video.title}</h3>
                   <p>{video.description}</p>
                 </div>
@@ -278,7 +395,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
                 WHAT I MAKE <span className="eyebrow-line" />
               </div>
               <h2>
-                Small team.
+                One creator.
                 <br />
                 <em>Big-screen thinking.</em>
               </h2>
@@ -310,6 +427,85 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         </div>
       </section>
 
+      <section id="process" className="section wrap process-section">
+        <div className="section-heading">
+          <div>
+            <div className="eyebrow">
+              HOW IT WORKS <span className="eyebrow-line" />
+            </div>
+            <h2>
+              From brief to <em>final frame.</em>
+            </h2>
+          </div>
+          <p>
+            A clear process, agreed up front.
+            <br />
+            Timeline is confirmed at brief stage.
+          </p>
+        </div>
+        <div className="process-grid">
+          {processSteps.map((step) => (
+            <article key={step.number} className="process-card">
+              <span className="process-number">{step.number}</span>
+              <h3>{step.title}</h3>
+              <p>{step.copy}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="packages" className="section packages-section">
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">
+                PACKAGES <span className="eyebrow-line" />
+              </div>
+              <h2>
+                Start with a test.
+                <br />
+                <em>Scale what works.</em>
+              </h2>
+            </div>
+            <p>
+              Pricing depends on scope and usage.
+              <br />
+              Ask for a quote — no obligation.
+            </p>
+          </div>
+          <div className="package-grid">
+            {packages.map((pack) => (
+              <article
+                key={pack.name}
+                className={`package-card ${pack.recommended ? "recommended" : ""}`}
+              >
+                {pack.recommended && (
+                  <span className="package-badge">RECOMMENDED</span>
+                )}
+                <h3>{pack.name}</h3>
+                <p>{pack.copy}</p>
+                <ul>
+                  {pack.includes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <a
+                  className={`button ${pack.recommended ? "button-primary" : "button-quiet"}`}
+                  href={mailto(`Quote request — ${pack.name}`, projectBriefBody)}
+                >
+                  Request a quote <ArrowUpRight size={16} />
+                </a>
+              </article>
+            ))}
+          </div>
+          <p className="packages-note">
+            Every package is quoted on scope and usage rights, so you only pay
+            for what you actually need. Tell me about the product and I&apos;ll
+            reply with a clear price.
+          </p>
+        </div>
+      </section>
+
       <section id="about" className="about-section wrap">
         <div className="about-kicker">
           <div className="eyebrow">A LITTLE ABOUT ME <span className="eyebrow-line" /></div>
@@ -319,7 +515,8 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
           <h2>I’m George.<br /><em>I make ideas move.</em></h2>
           <div className="about-copy">
             <p>I’m an independent AI video creator focused on stories people want to finish—and share. I bring the pieces together from concept and script through voice, visuals, and final edit.</p>
-            <p>That might mean a character with a world of their own, a product with something to say, or a complicated idea made instantly clear. The tools help me move quickly. The story always leads.</p>
+            <p>I came from full-stack engineering — 4+ years building software — so I treat video like a system: structured, repeatable, and shipped cleanly. That might mean a product with something to say, a character with a world of their own, or a complicated idea made instantly clear. The tools help me move quickly. The story always leads.</p>
+            <p>I’m based in Nigeria (WAT) and work with consumer brands remotely.</p>
             <a href="#contact" className="about-link">MAKE SOMETHING TOGETHER <ArrowUpRight size={15} /></a>
           </div>
         </div>
@@ -366,15 +563,12 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
                 <Copy size={14} />
               </button>
               <a
-                href="mailto:georgediepiriye4u@gmail.com"
+                href={mailto("New project — MadeByGeorge", projectBriefBody)}
                 className="button button-primary"
               >
                 Start a Project <ArrowUpRight size={16} />
               </a>
               <div className="socials">
-                <a href="https://instagram.com" aria-label="Instagram">
-                  <Instagram size={16} />
-                </a>
                 <a
                   href="https://linkedin.com/in/georgediepiriye"
                   aria-label="LinkedIn"
@@ -438,9 +632,18 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
               </span>
             </div>
             <div className="theater-notes">
-              <span className="category-tag">{selected.category}</span>
+              <span className="category-tag">{displayLabel(selected)}</span>
               <h2>{selected.title}</h2>
               <p>{selected.description}</p>
+              <a
+                className="button button-primary theater-cta"
+                href={mailto(
+                  `Start a project like this — ${selected.title}`,
+                  projectBriefBody,
+                )}
+              >
+                Start a project like this <ArrowUpRight size={16} />
+              </a>
               <span className="theater-label">
                 PROJECT NOTES · MADEBYGEORGE
               </span>
