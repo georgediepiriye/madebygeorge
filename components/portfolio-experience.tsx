@@ -196,8 +196,18 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
   return (
     <main>
       <header className="site-nav">
-        <a className="wordmark" href="#top">
-          MadeByGeorge<span>.</span>
+        <a className="wordmark" href="#top" aria-label="MadeByGeorge — home">
+          <Image
+            src="/logo-icon.svg"
+            alt=""
+            width={30}
+            height={30}
+            className="brand-mark"
+            priority
+          />
+          <span className="wordmark-text">
+            MadeByGeorge<span>.</span>
+          </span>
         </a>
         <nav>
           <a href="#work">Work</a>
@@ -588,8 +598,17 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         </div>
       </section>
       <footer className="footer wrap">
-        <a className="wordmark" href="#top">
-          MadeByGeorge<span>.</span>
+        <a className="wordmark" href="#top" aria-label="MadeByGeorge — home">
+          <Image
+            src="/logo-icon.svg"
+            alt=""
+            width={30}
+            height={30}
+            className="brand-mark"
+          />
+          <span className="wordmark-text">
+            MadeByGeorge<span>.</span>
+          </span>
         </a>
         <span>© {new Date().getFullYear()} MADE WITH INTENTION.</span>
         <a href="#top">BACK TO TOP ↑</a>
