@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MadeByGeorge. — AI Video Production',
-  description: 'High-retention AI video, made end-to-end for modern attention spans.',
+  title: 'MadeByGeorge. — AI Video Ads for Consumer Brands',
+  description: 'UGC-style ads and commercial spec films for consumer brands, scripted, voiced, and edited end-to-end by George Diepiriye.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
