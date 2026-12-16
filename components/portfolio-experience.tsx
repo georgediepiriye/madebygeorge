@@ -196,7 +196,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
   return (
     <main>
       <header className="site-nav">
-        <a className="wordmark" href="#top" aria-label="MadeByGeorge — home">
+        <a className="wordmark" href="#top" aria-label="MadeByGeorge Studio — home">
           <Image
             src="/logo-icon.svg"
             alt=""
@@ -206,7 +206,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             priority
           />
           <span className="wordmark-text">
-            MadeByGeorge<span>.</span>
+            MadeByGeorge Studio<span>.</span>
           </span>
         </a>
         <nav>
@@ -232,7 +232,8 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             <br />
             <span>AI Video,</span>
             <br />
-            MadeByGeorge<span className="amber">.</span>
+            MadeByGeorge<br />
+            Studio<span className="amber">.</span>
           </h1>
           <p className="hero-sub">
             UGC-style ads and commercial spec films for consumer brands —
@@ -260,7 +261,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             <div className="portrait-image-wrap">
               <Image
                 src="/images/george-portrait.jpg"
-                alt="Portrait of George, creator of MadeByGeorge"
+                alt="Portrait of George, creator of MadeByGeorge Studio"
                 fill
                 priority
                 sizes="(max-width: 600px) 82vw, (max-width: 850px) 42vw, 390px"
@@ -573,7 +574,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
                 <Copy size={14} />
               </button>
               <a
-                href={mailto("New project — MadeByGeorge", projectBriefBody)}
+                href={mailto("New project — MadeByGeorge Studio", projectBriefBody)}
                 className="button button-primary"
               >
                 Start a Project <ArrowUpRight size={16} />
@@ -598,7 +599,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
         </div>
       </section>
       <footer className="footer wrap">
-        <a className="wordmark" href="#top" aria-label="MadeByGeorge — home">
+        <a className="wordmark" href="#top" aria-label="MadeByGeorge Studio — home">
           <Image
             src="/logo-icon.svg"
             alt=""
@@ -607,7 +608,7 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             className="brand-mark"
           />
           <span className="wordmark-text">
-            MadeByGeorge<span>.</span>
+            MadeByGeorge Studio<span>.</span>
           </span>
         </a>
         <span>© {new Date().getFullYear()} MADE WITH INTENTION.</span>
