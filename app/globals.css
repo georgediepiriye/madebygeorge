@@ -60,3 +60,12 @@
   .process-card h3{margin-top:24px}
   .package-grid{max-width:none}
 }
+
+/* MadeByGeorge G Play logo */
+.wordmark{display:inline-flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;flex:none;display:block}
+.footer .brand-mark{width:24px;height:24px}
+.wordmark-text{white-space:nowrap}
+@media(max-width:600px){.brand-mark{width:26px;height:26px}.wordmark{gap:8px}}
+.wordmark .wordmark-text{color:inherit}
+.wordmark .wordmark-text span{color:var(--amber)}
