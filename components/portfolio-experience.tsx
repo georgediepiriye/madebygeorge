@@ -463,6 +463,10 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             </article>
           ))}
         </div>
+        <p className="tools-strip">
+          <span>Built with</span> Google Flow · Higgsfield · Gemini ·
+          CapCut <em>Plus whatever stack your team already uses.</em>
+        </p>
       </section>
 
       <section id="packages" className="section packages-section">
