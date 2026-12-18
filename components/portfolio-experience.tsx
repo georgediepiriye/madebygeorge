@@ -110,7 +110,7 @@ const projectBriefBody = [
 
 // Strongest commercial pieces lead the featured preview, regardless of the
 // order they happen to have in the admin dashboard.
-const featuredPriority = ["kineta", "noir", "lumen", "chowdeck", "holiday", "apex"];
+const featuredPriority = ["kineta", "noir", "lumen", "solara", "holiday", "chowdeck"];
 
 function priorityRank(video: PortfolioVideo) {
   const title = video.title.toLowerCase();
@@ -463,10 +463,6 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
             </article>
           ))}
         </div>
-        <p className="tools-strip">
-          <span>Built with</span> Google Flow · Higgsfield · Gemini ·
-          CapCut <em>Plus whatever stack your team already uses.</em>
-        </p>
       </section>
 
       <section id="packages" className="section packages-section">
@@ -586,27 +582,16 @@ export function PortfolioExperience({ videos }: { videos: PortfolioVideo[] }) {
               <div className="socials">
                 <a
                   href="https://linkedin.com/in/georgediepiriye"
-                  target="_blank"
-                  rel="noreferrer"
                   aria-label="LinkedIn"
                 >
-                  <Linkedin size={14} /> LinkedIn
-                </a>
-                <a
-                  href="https://x.com/georgediepiriye"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="X"
-                >
-                  <span className="x-mark">𝕏</span> X
+                  <Linkedin size={16} />
                 </a>
                 <a
                   href="https://www.tiktok.com/@professor_stick001"
-                  target="_blank"
-                  rel="noreferrer"
                   aria-label="TikTok"
+                  className="tiktok"
                 >
-                  <span className="tiktok">♪</span> TikTok
+                  ♪
                 </a>
               </div>
             </div>
