@@ -17,6 +17,20 @@ const visitorCookieOptions = {
   maxAge: 60 * 60 * 24 * 180,
 };
 
+// Source fields arrive from the browser, so only short, plain labels are
+// accepted. Anything else is dropped rather than stored.
+function cleanTag(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{0,63}$/.test(cleaned) ? cleaned : undefined;
+}
+
+function cleanHost(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value.trim().toLowerCase().replace(/^www\./, '');
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(cleaned) && cleaned.length <= 100 ? cleaned : undefined;
+}
+
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!body || !['page_view', 'video_play'].includes(body.type)) {
@@ -45,17 +59,24 @@ export async function POST(request: NextRequest) {
     const visitorId = cookieVisitorId ?? suppliedVisitorId ?? randomUUID();
     const visitorHash = createHash('sha256').update(visitorId).digest('hex');
     const shouldSetVisitorCookie = !cookieVisitorId;
+    const traffic = {
+      source: cleanTag(body.source) ?? 'direct',
+      medium: cleanTag(body.medium),
+      campaign: cleanTag(body.campaign),
+      referrerHost: cleanHost(body.referrerHost),
+    };
     if (body.type === 'page_view') {
       const today = new Date();
       today.setUTCHours(0, 0, 0, 0);
       const alreadyCountedToday = await AnalyticsEvent.exists({
         type: 'page_view', visitorHash, createdAt: { $gte: today },
       });
-      if (!alreadyCountedToday) await AnalyticsEvent.create({ type: 'page_view', visitorHash });
+      if (!alreadyCountedToday) await AnalyticsEvent.create({ type: 'page_view', visitorHash, ...traffic });
     } else {
       await AnalyticsEvent.create({
         type: body.type,
         visitorHash,
+        ...traffic,
         ...(video ? { videoPublicId: video.publicId, videoTitle: video.title } : {}),
       });
     }
@@ -87,7 +108,7 @@ export async function GET() {
   try {
     await connectMongoDB();
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const [videoPlays, uniqueVisitors, topVideos, daily] = await Promise.all([
+    const [videoPlays, uniqueVisitors, topVideos, daily, sources] = await Promise.all([
       AnalyticsEvent.countDocuments({ type: 'video_play', createdAt: { $gte: since } }),
       AnalyticsEvent.distinct('visitorHash', { type: 'page_view', createdAt: { $gte: since } }),
       AnalyticsEvent.aggregate([
@@ -102,10 +123,33 @@ export async function GET() {
         { $project: { _id: 1, visits: { $size: { $filter: { input: '$visitors', as: 'visitor', cond: { $ne: ['$$visitor', null] } } } }, plays: 1 } },
         { $sort: { _id: 1 } },
       ]),
+      // Visits and plays grouped by traffic source. Events recorded before
+      // source tracking existed have no source and group under "unknown".
+      AnalyticsEvent.aggregate([
+        { $match: { createdAt: { $gte: since } } },
+        {
+          $group: {
+            _id: { $ifNull: ['$source', 'unknown'] },
+            visits: { $sum: { $cond: [{ $eq: ['$type', 'page_view'] }, 1, 0] } },
+            plays: { $sum: { $cond: [{ $eq: ['$type', 'video_play'] }, 1, 0] } },
+            campaigns: { $addToSet: '$campaign' },
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            visits: 1,
+            plays: 1,
+            campaigns: { $filter: { input: '$campaigns', as: 'campaign', cond: { $ne: ['$$campaign', null] } } },
+          },
+        },
+        { $sort: { visits: -1, plays: -1 } },
+        { $limit: 10 },
+      ]),
     ]);
 
     const visitDays = daily.reduce((total: number, day: { visits: number }) => total + day.visits, 0);
-    return NextResponse.json({ visitDays, videoPlays, uniqueVisitors: uniqueVisitors.length, topVideos, daily });
+    return NextResponse.json({ visitDays, videoPlays, uniqueVisitors: uniqueVisitors.length, topVideos, daily, sources });
   } catch (error) {
     console.error('Could not load analytics', error);
     return NextResponse.json({ error: 'Analytics is temporarily unavailable.' }, { status: 503 });
