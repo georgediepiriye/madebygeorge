@@ -9,7 +9,29 @@ type Analytics = {
   uniqueVisitors: number;
   topVideos: { _id: string; title: string; plays: number }[];
   daily: { _id: string; visits: number; plays: number }[];
+  sources?: { _id: string; visits: number; plays: number; campaigns?: string[] }[];
 };
+
+const sourceLabels: Record<string, string> = {
+  linkedin: 'LinkedIn',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  x: 'X (Twitter)',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  google: 'Google search',
+  github: 'GitHub',
+  contra: 'Contra',
+  threads: 'Threads',
+  bing: 'Bing search',
+  duckduckgo: 'DuckDuckGo search',
+  direct: 'Direct / no referrer',
+  unknown: 'Before source tracking',
+};
+
+function sourceLabel(source: string) {
+  return sourceLabels[source] ?? source;
+}
 
 function emptyDays() {
   return Array.from({ length: 30 }, (_, index) => {
@@ -48,7 +70,7 @@ export function AnalyticsPanel() {
       const response = await fetch('/api/analytics', { method: 'DELETE' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not clear analytics.');
-      setData({ visitDays: 0, videoPlays: 0, uniqueVisitors: 0, topVideos: [], daily: [] });
+      setData({ visitDays: 0, videoPlays: 0, uniqueVisitors: 0, topVideos: [], daily: [], sources: [] });
     } catch (clearError) {
       setError(clearError instanceof Error ? clearError.message : 'Could not clear analytics.');
     } finally {
@@ -87,7 +109,11 @@ export function AnalyticsPanel() {
               {data.topVideos.length ? <ol>{data.topVideos.map((video) => <li key={video._id}><span title={video.title}>{video.title}</span><strong>{video.plays}</strong></li>)}</ol> : <p>No video plays recorded yet.</p>}
             </div>
           </div>
-          <p className="analytics-privacy">This counts browser profiles, not physical devices or confirmed people. The same browser is counted once in the last 30 days; daily visits count at most once per UTC day. Clearing cookies, using private browsing, or switching browsers/domains may count again. Your visits are excluded while signed in as admin. No names, emails, IP addresses, or precise locations are collected; events are removed after 180 days.</p>
+          <div className="traffic-sources">
+            <div className="analytics-subheading"><h3>Where visitors came from</h3><span>Visits · Plays</span></div>
+            {data.sources?.length ? <ol>{data.sources.map((entry) => <li key={entry._id}><span title={entry.campaigns?.length ? `Campaigns: ${entry.campaigns.join(', ')}` : undefined}>{sourceLabel(entry._id)}{entry.campaigns?.length ? <em> · {entry.campaigns.join(', ')}</em> : null}</span><strong>{entry.visits} · {entry.plays}</strong></li>)}</ol> : <p>No source data yet. New visits will appear here with where they came from.</p>}
+          </div>
+          <p className="analytics-privacy">This counts browser profiles, not physical devices or confirmed people. The same browser is counted once in the last 30 days; daily visits count at most once per UTC day. Clearing cookies, using private browsing, or switching browsers/domains may count again. Your visits are excluded while signed in as admin. Traffic source comes from link tags (utm_source) or the referring hostname only, never the full referring page. No names, emails, IP addresses, or precise locations are collected; events are removed after 180 days.</p>
         </>
       )}
     </section>
