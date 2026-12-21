@@ -123,16 +123,30 @@ export async function GET() {
         { $project: { _id: 1, visits: { $size: { $filter: { input: '$visitors', as: 'visitor', cond: { $ne: ['$$visitor', null] } } } }, plays: 1 } },
         { $sort: { _id: 1 } },
       ]),
-      // Visits and plays grouped by traffic source. Events recorded before
+      // Visits and plays grouped by traffic source. Visits count each
+      // browser once per UTC day, matching the daily-visits metric, even
+      // if duplicate page-view events were recorded. Events from before
       // source tracking existed have no source and group under "unknown".
       AnalyticsEvent.aggregate([
         { $match: { createdAt: { $gte: since } } },
         {
           $group: {
-            _id: { $ifNull: ['$source', 'unknown'] },
-            visits: { $sum: { $cond: [{ $eq: ['$type', 'page_view'] }, 1, 0] } },
+            _id: {
+              source: { $ifNull: ['$source', 'unknown'] },
+              day: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+              visitor: '$visitorHash',
+            },
+            hasVisit: { $max: { $cond: [{ $eq: ['$type', 'page_view'] }, 1, 0] } },
             plays: { $sum: { $cond: [{ $eq: ['$type', 'video_play'] }, 1, 0] } },
             campaigns: { $addToSet: '$campaign' },
+          },
+        },
+        {
+          $group: {
+            _id: '$_id.source',
+            visits: { $sum: '$hasVisit' },
+            plays: { $sum: '$plays' },
+            campaignSets: { $addToSet: '$campaigns' },
           },
         },
         {
@@ -140,7 +154,19 @@ export async function GET() {
             _id: 1,
             visits: 1,
             plays: 1,
-            campaigns: { $filter: { input: '$campaigns', as: 'campaign', cond: { $ne: ['$$campaign', null] } } },
+            campaigns: {
+              $filter: {
+                input: {
+                  $reduce: {
+                    input: '$campaignSets',
+                    initialValue: [],
+                    in: { $setUnion: ['$$value', '$$this'] },
+                  },
+                },
+                as: 'campaign',
+                cond: { $ne: ['$$campaign', null] },
+              },
+            },
           },
         },
         { $sort: { visits: -1, plays: -1 } },
